@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: ecommerce-price-checker-api
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - key: HEADLESS
+        value: true
+      - key: MAX_CONCURRENCY
+        value: 2
+

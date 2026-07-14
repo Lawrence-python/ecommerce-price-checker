@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>電商價格查核工具</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="eyebrow">PRICE AUDIT WORKSPACE</div>
+      <h1>電商價格查核工具</h1>
+      <p>逐筆重新查詢 MOMO、PChome 24h、蝦皮，僅保留型號與指定規格完全一致的一般可購買價格。</p>
+    </header>
+
+    <section class="panel config">
+      <label>查價 API 網址
+        <input id="apiUrl" placeholder="本機留空；Vercel 請填 Render / Railway API 網址">
+      </label>
+      <span id="health" class="badge neutral">尚未連線</span>
+      <button id="testApi" class="secondary">測試連線</button>
+    </section>
+
+    <section class="panel">
+      <div class="section-head">
+        <div><h2>商品清單</h2><p>型號必填；其他欄位填得越完整，結果越嚴格。</p></div>
+        <div class="actions"><button id="addRow" class="secondary">＋ 新增一筆</button><button id="loadExample" class="ghost">載入範例</button></div>
+      </div>
+      <div class="table-wrap">
+        <table id="inputTable">
+          <thead><tr><th>品名*</th><th>型號*</th><th>品牌</th><th>規格</th><th>容量</th><th>顏色</th><th>版本</th><th>組合內容</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="runbar">
+        <div><strong id="rowCount">0 筆商品</strong><small>每一筆建立獨立無痕瀏覽環境，不沿用 Cookie、快取或候選商品。</small></div>
+        <button id="run" class="primary">開始逐筆查核</button>
+      </div>
+    </section>
+
+    <section id="progressPanel" class="panel hidden">
+      <div class="section-head"><div><h2>查核進度</h2><p id="progressText">正在準備…</p></div><span id="elapsed">00:00</span></div>
+      <div class="progress"><i id="progressBar"></i></div>
+    </section>
+
+    <section id="resultsPanel" class="panel hidden">
+      <div class="section-head"><div><h2>查核結果</h2><p>價格為商品頁當下一般售價，不使用券後價、會員價或信用卡回饋價。</p></div><button id="export" class="primary">下載 Excel</button></div>
+      <div class="table-wrap"><table id="resultsTable"><thead><tr><th>品名</th><th>MOMO價格</th><th>PCHOME價格</th><th>蝦皮價格</th></tr></thead><tbody></tbody></table></div>
+    </section>
+  </main>
+  <template id="rowTemplate"><tr>
+    <td><input data-key="name" placeholder="例：無線吸塵器" required></td><td><input data-key="model" placeholder="例：V12 Detect Slim" required></td>
+    <td><input data-key="brand" placeholder="Dyson"></td><td><input data-key="spec"></td><td><input data-key="capacity"></td>
+    <td><input data-key="color"></td><td><input data-key="version"></td><td><input data-key="bundle"></td><td><button class="delete ghost" title="刪除">×</button></td>
+  </tr></template>
+  <script src="app.js"></script>
+</body>
+</html>
+
