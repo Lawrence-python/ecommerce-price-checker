@@ -9,4 +9,5 @@ services:
         value: true
       - key: MAX_CONCURRENCY
         value: 2
-
+      - key: REQUEST_TIMEOUT_MS
+        value: 45000

@@ -41,6 +41,7 @@ class PlatformScraper(ABC):
                 return self.result(ResultStatus.MODEL_NOT_FOUND, reason="搜尋結果沒有候選商品")
 
             found_exact_model = False
+            last_unconfirmed = None
             for candidate in candidates[: self.result_limit]:
                 if contains_excluded_condition(candidate.title):
                     continue
@@ -50,6 +51,9 @@ class PlatformScraper(ABC):
                 checked = await self.inspect_candidate(page, product, candidate)
                 if checked.status in (ResultStatus.AVAILABLE, ResultStatus.OUT_OF_STOCK):
                     return checked
+                last_unconfirmed = checked
+            if last_unconfirmed is not None:
+                return last_unconfirmed
             return self.result(
                 ResultStatus.UNCONFIRMED if found_exact_model else ResultStatus.MODEL_NOT_FOUND,
                 reason="候選頁無法證明全部規格一致" if found_exact_model else "搜尋結果型號不一致",
@@ -62,6 +66,14 @@ class PlatformScraper(ABC):
             await page.close()
 
     async def collect_candidates(self, page: Page) -> list[Candidate]:
+        # Search pages render client-side. Wait, scroll, and allow lazy-loaded
+        # cards to enter the DOM before deciding that no model exists.
+        try:
+            await page.wait_for_load_state("networkidle", timeout=min(self.timeout_ms, 10000))
+        except Exception:
+            pass
+        await page.wait_for_timeout(2200)
+        await page.mouse.wheel(0, 1000)
         await page.wait_for_timeout(1200)
         links = page.locator(self.result_links)
         count = min(await links.count(), self.result_limit * 2)
@@ -101,7 +113,10 @@ class PlatformScraper(ABC):
         for selector in selectors:
             locator = page.locator(selector).first
             if await locator.count():
-                text = " ".join((await locator.inner_text()).split())
+                if selector.startswith("meta"):
+                    text = (await locator.get_attribute("content")) or ""
+                else:
+                    text = " ".join((await locator.inner_text()).split())
                 if text:
                     return text
         return None
@@ -128,4 +143,3 @@ class PlatformScraper(ABC):
 
     def result(self, status: ResultStatus, **kwargs) -> PlatformResult:
         return PlatformResult(platform=self.name, status=status, **kwargs)
-

@@ -27,11 +27,11 @@ def contains_excluded_condition(text: str) -> bool:
 
 
 def exact_model_match(expected: str, page_text: str) -> bool:
-    expected_tokens = model_tokens(expected)
+    # Prefer the complete normalized model. This prevents NH-70G-L from being
+    # confused with another model that merely contains NH and 70G separately.
+    whole_model = normalize(expected)
     haystack = normalize(page_text)
-    if not expected_tokens:
-        return False
-    return all(normalize(token) in haystack for token in expected_tokens)
+    return bool(whole_model and whole_model in haystack)
 
 
 def field_match(expected: str, page_text: str) -> bool:
@@ -48,7 +48,9 @@ class MatchDecision:
 
 def validate_product(product: ProductInput, title: str, detail_text: str) -> MatchDecision:
     combined = f"{title} {detail_text}"
-    if contains_excluded_condition(combined):
+    # Related/recommended products elsewhere in the page may say 福利品 or
+    # 展示品. Only the actual product title is authoritative for condition.
+    if contains_excluded_condition(title):
         return MatchDecision(False, "排除福利品、二手、整新、展示或拆封商品")
     if not exact_model_match(product.model, combined):
         return MatchDecision(False, "型號不一致")
@@ -64,4 +66,3 @@ def validate_product(product: ProductInput, title: str, detail_text: str) -> Mat
     if mismatched:
         return MatchDecision(False, f"{','.join(mismatched)}不一致或頁面未明載")
     return MatchDecision(True, "型號與指定規格一致")
-
